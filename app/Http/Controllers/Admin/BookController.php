@@ -85,13 +85,25 @@ class BookController extends Controller
             ->with('success', 'Data buku "' . $book->title . '" berhasil diperbarui.');
     }
 
+    
     public function destroy(Book $book): RedirectResponse
     {
+        if ($book->orderItems()->exists()) {
+            return redirect()
+                ->route('admin.books.index')
+                ->with('error', 'Buku "' . $book->title . '" tidak dapat dihapus karena sudah tercatat dalam transaksi.');
+        }
+
+        $title = $book->title;
+
+        // Hapus item keranjang yang masih menggunakan buku ini.
+        $book->cartItems()->delete();
+
+        // Hapus file cover dari penyimpanan.
         if ($book->cover_image && Storage::disk('public')->exists($book->cover_image)) {
             Storage::disk('public')->delete($book->cover_image);
         }
 
-        $title = $book->title;
         $book->delete();
 
         return redirect()

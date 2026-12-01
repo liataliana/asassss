@@ -46,17 +46,11 @@
                 <a href="{{ route('admin.users.index') }}" class="admin-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <span class="admin-nav-left">Pengguna</span>
                 </a>
-                <a href="{{ route('admin.messages.index') }}" class="admin-nav-link {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
-                    <span class="admin-nav-left">Pesan Masuk</span>
-                    @if (($adminUnreadMessages ?? 0) > 0)
-                        <span class="cart-badge">{{ $adminUnreadMessages }}</span>
-                    @endif
-                </a>
+                <a href="{{ route('admin.chats.index') }}"
+   class="admin-nav-link {{ request()->routeIs('admin.chats.*') ? 'active' : '' }}">
+    <span class="admin-nav-left">Live Chat</span>
+</a>
 
-                <span class="admin-nav-label">Lainnya</span>
-                <a href="{{ route('home') }}" class="admin-nav-link">
-                    <span class="admin-nav-left">Lihat Storefront</span>
-                </a>
             </nav>
 
             <div style="padding: 1rem 0.9rem; border-top: 1px solid rgba(255,255,255,0.1);">

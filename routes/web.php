@@ -16,6 +16,8 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Admin\ChatController as AdminChatController;
 
 // Public Storefront Routes
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -41,10 +43,28 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Authenticated User Routes
 Route::middleware('auth')->group(function () {
+
+    // Live Chat User
+    Route::get('/chat', [ChatController::class, 'index'])
+        ->name('chat.index');
+
+    Route::get('/chat/messages', [ChatController::class, 'messages'])
+        ->name('chat.messages');
+
+    Route::post('/chat/messages', [ChatController::class, 'send'])
+        ->name('chat.send');
+
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::post('/cart/add/{book}', [CartController::class, 'add'])->name('cart.add');
     Route::patch('/cart/items/{cartItem}', [CartController::class, 'update'])->name('cart.items.update');
     Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])->name('cart.items.destroy');
+
+    // Checkout langsung dari katalog
+    Route::get('/checkout/buy-now/{book}', [CheckoutController::class, 'buyNow'])
+        ->name('checkout.buy-now');
+
+    Route::post('/checkout/buy-now/{book}', [CheckoutController::class, 'storeBuyNow'])
+        ->name('checkout.buy-now.store');
 
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
@@ -63,9 +83,25 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'admin'])
     ->group(function () {
+
+        Route::get('/chats/list', [AdminChatController::class, 'conversations'])
+            ->name('chats.list');
+
+        // Live Chat Admin
+        Route::get('/chats', [AdminChatController::class, 'index'])
+            ->name('chats.index');
+
+        Route::get('/chats/{conversation}/messages', [AdminChatController::class, 'messages'])
+            ->name('chats.messages');
+
+        Route::post('/chats/{conversation}/messages', [AdminChatController::class, 'send'])
+            ->name('chats.send');
+
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('categories', AdminCategoryController::class)->except(['show']);
+        Route::get('/categories/{category}', [AdminCategoryController::class, 'show'])
+        ->name('categories.show');
         Route::resource('books', AdminBookController::class)->except(['show']);
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
@@ -73,7 +109,12 @@ Route::prefix('admin')
 
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
-        Route::put('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
+
+        Route::patch('/orders/{order}/approve', [AdminOrderController::class, 'approve'])
+    ->name('orders.approve');
+
+Route::patch('/orders/{order}/reject', [AdminOrderController::class, 'reject'])
+    ->name('orders.reject');
 
         Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
         Route::get('/messages/{message}', [AdminMessageController::class, 'show'])->name('messages.show');

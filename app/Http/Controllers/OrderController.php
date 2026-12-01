@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -21,7 +23,11 @@ class OrderController extends Controller
 
     public function show(Request $request, Order $order): View
     {
-        abort_unless($order->user_id === $request->user()->id, 403, 'Anda tidak berhak mengakses pesanan ini.');
+        abort_unless(
+            $order->user_id === $request->user()->id,
+            403,
+            'Anda tidak berhak mengakses pesanan ini.'
+        );
 
         $order->load('items.book');
 
@@ -30,10 +36,16 @@ class OrderController extends Controller
 
     public function success(Request $request, Order $order): View
     {
-        abort_unless($order->user_id === $request->user()->id, 403, 'Anda tidak berhak mengakses pesanan ini.');
+        abort_unless(
+            $order->user_id === $request->user()->id,
+            403,
+            'Anda tidak berhak mengakses pesanan ini.'
+        );
 
         $order->load('items');
 
         return view('orders.success', compact('order'));
     }
+
+
 }

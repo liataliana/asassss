@@ -12,27 +12,26 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->input('q', ''));
-        $role = $request->input('role');
 
-        $users = User::withCount(['orders', 'contactMessages'])
+        $users = User::where('role', 'user')
+            ->withCount(['orders', 'contactMessages'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('name', 'like', '%' . $search . '%')
                         ->orWhere('email', 'like', '%' . $search . '%');
                 });
             })
-            ->when(in_array($role, ['admin', 'user'], true), function ($query) use ($role) {
-                $query->where('role', $role);
-            })
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users', 'search', 'role'));
+        return view('admin.users.index', compact('users', 'search'));
     }
 
     public function show(User $user): View
     {
+        abort_unless($user->role === 'user', 404);
+
         $orders = $user->orders()
             ->withCount('items')
             ->latest()

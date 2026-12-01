@@ -17,14 +17,25 @@ class CategoryController extends Controller
 
         $categories = Category::withCount('books')
             ->when($search !== '', function ($query) use ($search) {
-                $query->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('description', 'like', '%' . $search . '%');
+                });
             })
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
         return view('admin.categories.index', compact('categories', 'search'));
+    }
+
+    public function show(Category $category): View
+    {
+    $books = $category->books()
+        ->latest()
+        ->paginate(10);
+
+    return view('admin.categories.show', compact('category', 'books'));
     }
 
     public function create(): View

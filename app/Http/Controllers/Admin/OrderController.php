@@ -8,7 +8,6 @@ use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -41,7 +40,12 @@ class OrderController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'search', 'orderStatus', 'paymentStatus'));
+        return view('admin.orders.index', compact(
+            'orders',
+            'search',
+            'orderStatus',
+            'paymentStatus'
+        ));
     }
 
     public function show(Order $order): View
@@ -51,56 +55,85 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function update(Request $request, Order $order): RedirectResponse
+    /**
+     * Admin menyetujui pesanan.
+     */
+    public function approve(Order $order): RedirectResponse
     {
-        $validated = $request->validate([
-            'order_status' => ['required', 'in:Pending,Processing,Shipped,Completed,Cancelled'],
-            'payment_status' => ['required', 'in:Pending,Paid'],
-        ], [
-            'order_status.required' => 'Status pesanan wajib dipilih.',
-            'order_status.in' => 'Status pesanan tidak valid.',
-            'payment_status.required' => 'Status pembayaran wajib dipilih.',
-            'payment_status.in' => 'Status pembayaran tidak valid.',
-        ]);
+        $updated = DB::transaction(function () use ($order) {
+            $lockedOrder = Order::whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        try {
-            DB::transaction(function () use ($order, $validated) {
-                $lockedOrder = Order::with('items')->lockForUpdate()->findOrFail($order->id);
-                $previousStatus = $lockedOrder->order_status;
-                $newStatus = $validated['order_status'];
+            if ($lockedOrder->order_status !== 'Pending') {
+                return false;
+            }
 
-                // Restore stock when cancelling an active order; re-reserve if un-cancelling.
-                if ($previousStatus !== 'Cancelled' && $newStatus === 'Cancelled') {
-                    foreach ($lockedOrder->items as $item) {
-                        if ($item->book_id) {
-                            Book::where('id', $item->book_id)->increment('stock', $item->quantity);
-                        }
-                    }
-                } elseif ($previousStatus === 'Cancelled' && $newStatus !== 'Cancelled') {
-                    foreach ($lockedOrder->items as $item) {
-                        if ($item->book_id) {
-                            $book = Book::lockForUpdate()->find($item->book_id);
-                            if (! $book || $book->stock < $item->quantity) {
-                                throw ValidationException::withMessages([
-                                    'order_status' => 'Stok buku "' . $item->book_title . '" tidak mencukupi untuk mengaktifkan kembali pesanan ini.',
-                                ]);
-                            }
-                            $book->decrement('stock', $item->quantity);
-                        }
-                    }
-                }
+            $lockedOrder->update([
+                'order_status' => 'Completed',
+            ]);
 
-                $lockedOrder->update([
-                    'order_status' => $newStatus,
-                    'payment_status' => $validated['payment_status'],
-                ]);
-            });
-        } catch (ValidationException $e) {
-            return back()->with('error', collect($e->errors())->flatten()->first());
+            return true;
+        });
+
+        if (! $updated) {
+            return back()->with(
+                'error',
+                'Pesanan ini tidak dapat disetujui karena statusnya sudah berubah.'
+            );
         }
 
         return redirect()
             ->route('admin.orders.show', $order)
-            ->with('success', 'Status pesanan dan pembayaran untuk ' . $order->order_code . ' berhasil diperbarui.');
+            ->with('success', 'Pesanan berhasil disetujui dan statusnya sekarang Selesai.');
+    }
+
+    /**
+     * Admin menolak pesanan dan mengembalikan stok buku.
+     */
+    public function reject(Order $order): RedirectResponse
+    {
+        $updated = DB::transaction(function () use ($order) {
+            $lockedOrder = Order::whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedOrder->order_status !== 'Pending') {
+                return false;
+            }
+
+            $lockedOrder->load('items');
+
+            foreach ($lockedOrder->items as $item) {
+                if (! $item->book_id) {
+                    continue;
+                }
+
+                $book = Book::whereKey($item->book_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($book) {
+                    $book->increment('stock', $item->quantity);
+                }
+            }
+
+            $lockedOrder->update([
+                'order_status' => 'Rejected',
+            ]);
+
+            return true;
+        });
+
+        if (! $updated) {
+            return back()->with(
+                'error',
+                'Pesanan ini tidak dapat ditolak karena statusnya sudah berubah.'
+            );
+        }
+
+        return redirect()
+            ->route('admin.orders.show', $order)
+            ->with('success', 'Pesanan berhasil ditolak dan stok buku telah dikembalikan.');
     }
 }

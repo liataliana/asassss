@@ -311,6 +311,7 @@
             </form>
 
             {{-- DESKTOP NAVIGATION --}}
+            
             <nav class="nav-links" aria-label="Navigasi Utama">
                 <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}">
                     Beranda
@@ -330,12 +331,9 @@
                             Hubungi Admin
                         </a>
                     @endif
-                @else
-                    <a href="{{ route('contact.create') }}" class="nav-link {{ request()->routeIs('contact.*') ? 'active' : '' }}">
-                        Hubungi Admin
-                    </a>
                 @endauth
             </nav>
+
 
             {{-- DESKTOP ACTIONS --}}
             <div class="nav-actions nav-actions-desktop">
@@ -423,7 +421,6 @@
             <div style="display:grid; gap:0.35rem;">
                 <a href="{{ route('home') }}" class="nav-link">Beranda</a>
                 <a href="{{ route('books.index') }}" class="nav-link">Katalog Buku</a>
-                <a href="{{ route('contact.create') }}" class="nav-link">Hubungi Admin</a>
 
                 @auth
                     <a href="{{ route('cart.index') }}" class="nav-link">
@@ -557,7 +554,6 @@
                     <ul class="footer-links">
                         <li><a href="{{ route('home') }}">Beranda</a></li>
                         <li><a href="{{ route('books.index') }}">Katalog Buku</a></li>
-                        <li><a href="{{ route('contact.create') }}">Hubungi Admin</a></li>
                     </ul>
                 </div>
 

@@ -344,6 +344,8 @@
     .admin-chat-messages { min-height:300px; }
     .admin-message { max-width:88%; }
 }
+
+
 </style>
 
 <script>
